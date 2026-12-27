@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Quorix runtime data (append-only logs live here)
+data/node-*/
+!data/.gitkeep
+
+# Benchmark output
+docs/results/*.png
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets / local env
+.env
+*.pem
+*.key

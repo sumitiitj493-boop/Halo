@@ -1,0 +1,109 @@
+# Quorix cluster: 5 nodes, each in its own container with its own
+# volume. `docker compose stop node-3` really takes that replica
+# offline, and `start` brings it back with its data intact.
+#
+#   docker compose up -d --build
+#   curl http://127.0.0.1:8001/health          # node-1
+#   curl -X PUT http://127.0.0.1:8001/kv/cart:101 -H 'Content-Type: application/json' -d '{"value":"Headphones, Mouse"}'
+#   curl http://127.0.0.1:8003/kv/cart:101     # same key, read via node-3
+#   docker compose stop node-3                 # chaos: kill a replica
+#   docker compose start node-3                # bring it back
+
+x-quorix: &quorix
+  build: .
+  image: quorix:latest
+  environment:
+    NODE_PORT: "8000"
+    DATA_DIR: /data
+    VNODES: "150"
+    REPLICATION_FACTOR: "3"
+    READ_QUORUM: "2"
+    WRITE_QUORUM: "2"
+    PEERS: "node-1:http://node-1:8000,node-2:http://node-2:8000,node-3:http://node-3:8000,node-4:http://node-4:8000,node-5:http://node-5:8000"
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+    interval: 5s
+    timeout: 3s
+    retries: 5
+    start_period: 5s
+
+services:
+  node-1:
+    <<: *quorix
+    environment:
+      NODE_ID: node-1
+      NODE_PORT: "8000"
+      DATA_DIR: /data
+      VNODES: "150"
+      REPLICATION_FACTOR: "3"
+      READ_QUORUM: "2"
+      WRITE_QUORUM: "2"
+      PEERS: "node-1:http://node-1:8000,node-2:http://node-2:8000,node-3:http://node-3:8000,node-4:http://node-4:8000,node-5:http://node-5:8000"
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./data/node-1:/data
+
+  node-2:
+    <<: *quorix
+    environment:
+      NODE_ID: node-2
+      NODE_PORT: "8000"
+      DATA_DIR: /data
+      VNODES: "150"
+      REPLICATION_FACTOR: "3"
+      READ_QUORUM: "2"
+      WRITE_QUORUM: "2"
+      PEERS: "node-1:http://node-1:8000,node-2:http://node-2:8000,node-3:http://node-3:8000,node-4:http://node-4:8000,node-5:http://node-5:8000"
+    ports:
+      - "8002:8000"
+    volumes:
+      - ./data/node-2:/data
+
+  node-3:
+    <<: *quorix
+    environment:
+      NODE_ID: node-3
+      NODE_PORT: "8000"
+      DATA_DIR: /data
+      VNODES: "150"
+      REPLICATION_FACTOR: "3"
+      READ_QUORUM: "2"
+      WRITE_QUORUM: "2"
+      PEERS: "node-1:http://node-1:8000,node-2:http://node-2:8000,node-3:http://node-3:8000,node-4:http://node-4:8000,node-5:http://node-5:8000"
+    ports:
+      - "8003:8000"
+    volumes:
+      - ./data/node-3:/data
+
+  node-4:
+    <<: *quorix
+    environment:
+      NODE_ID: node-4
+      NODE_PORT: "8000"
+      DATA_DIR: /data
+      VNODES: "150"
+      REPLICATION_FACTOR: "3"
+      READ_QUORUM: "2"
+      WRITE_QUORUM: "2"
+      PEERS: "node-1:http://node-1:8000,node-2:http://node-2:8000,node-3:http://node-3:8000,node-4:http://node-4:8000,node-5:http://node-5:8000"
+    ports:
+      - "8004:8000"
+    volumes:
+      - ./data/node-4:/data
+
+  node-5:
+    <<: *quorix
+    environment:
+      NODE_ID: node-5
+      NODE_PORT: "8000"
+      DATA_DIR: /data
+      VNODES: "150"
+      REPLICATION_FACTOR: "3"
+      READ_QUORUM: "2"
+      WRITE_QUORUM: "2"
+      PEERS: "node-1:http://node-1:8000,node-2:http://node-2:8000,node-3:http://node-3:8000,node-4:http://node-4:8000,node-5:http://node-5:8000"
+    ports:
+      - "8005:8000"
+    volumes:
+      - ./data/node-5:/data
