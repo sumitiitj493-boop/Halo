@@ -22,3 +22,6 @@ Thumbs.db
 .env
 *.pem
 *.key
+
+# Local-only compose overrides (e.g. PyPI mirror for slow networks)
+docker-compose.override.yml

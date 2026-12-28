@@ -1,0 +1,5 @@
+# Dev deps — tests and benchmarks. Not needed inside the node image.
+-r requirements.txt
+pytest>=8.0
+pytest-asyncio>=0.23
+matplotlib>=3.8

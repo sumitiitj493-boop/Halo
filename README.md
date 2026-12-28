@@ -32,9 +32,14 @@ take any request — there's no special coordinator.
 ### Single node, no Docker
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt          # runtime only
+pip install -r requirements-dev.txt      # + pytest/matplotlib for tests & benchmarks
 make local        # http://127.0.0.1:8001
 ```
+
+If `pip install` is very slow (PyPI can be slow from some networks),
+create a `docker-compose.override.yml` with a mirror build arg —
+see the example in the repo root. That file is gitignored.
 
 ## Trying it out
 
