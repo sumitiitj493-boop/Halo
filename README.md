@@ -85,12 +85,16 @@ make bench       # 100k-key reassignment + vnode balance
 python -m tools.bench live --ops 500   # latency/throughput vs running cluster
 ```
 
-Some numbers I measured (run `make bench` to reproduce):
+Some numbers I measured (run `make bench` to reproduce; full tables in [docs/results/benchmarks.md](docs/results/benchmarks.md)):
 
-- Adding a 6th node reassigns **13.7%** of keys with consistent
-  hashing vs **83.2%** with modulo hashing (theory: ~16.7% / ~83.3%)
-- Key spread across nodes (10k keys): max-min gap drops from 2530
-  with 1 virtual node to 329 with 200 virtual nodes
+- **Consistent hashing (100k keys, 5 → 6 nodes, 10 seeds):**
+  mean **16.82%** reassigned (range 15.17%–19.09%) vs **83.47%** with modulo hashing (theory: ~16.67% / ~83.33%)
+- **Virtual-node balance (10k keys):** max-min gap drops from 2530 (1 vnode) to 329 (200 vnodes)
+- **Availability — predicted vs measured (5-node local cluster, N=3, 200 keys/config):**
+  - 1 node down: `(R=2, W=2)` **100%** W / **100%** R; `(R=1, W=3)` **39.0%** W / **100%** R (predicted ~40% W)
+  - 2 nodes down: `(R=1, W=1)` **100%** W / **100%** R; `(R=2, W=2)` **70.0%** W / **70.0%** R (predicted ~70%); `(R=3, W=3)` **7.0%** W / **7.0%** R (predicted ~10%)
+- **Latency (median of 3 runs, 200 ops/run, local cluster):** `(R=2, W=2)` write P50 **5.14 ms** / P99 **8.41 ms**, read P50 **4.91 ms** / P99 **9.11 ms**
+- **Stale reads (100 fresh keys/config, healthy cluster, no delay):** 0 stale reads in 100 trials across `(1,1)`, `(1,3)`, `(3,1)`, and `(2,2)` *(not a proof of strong consistency)*
 
 ## Layout
 
