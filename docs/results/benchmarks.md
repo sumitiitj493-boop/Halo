@@ -35,16 +35,16 @@ All measurements below were run on a live 5-node local cluster (`127.0.0.1:8001â
 
 | Config (R, W) | W P50 | W P95 | W P99 | R P50 | R P95 | R P99 |
 |---|---:|---:|---:|---:|---:|---:|
-| (1, 1) | 3.33 | 6.79 | 7.90 | 4.97 | 7.65 | 9.89 |
-| (2, 2) | 5.14 | 7.21 | 8.41 | 4.91 | 7.19 | 9.11 |
-| (1, 3) | 4.41 | 6.23 | 8.89 | 4.22 | 5.68 | 8.09 |
-| (3, 1) | 3.15 | 6.60 | 7.18 | 4.74 | 7.00 | 9.44 |
+| (1, 1) | 2.81 | 6.34 | 8.86 | 3.22 | 6.20 | 8.26 |
+| (2, 2) | 4.74 | 6.54 | 7.67 | 4.67 | 6.72 | 8.75 |
+| (1, 3) | 4.73 | 6.70 | 7.92 | 2.95 | 6.18 | 7.45 |
+| (3, 1) | 3.05 | 6.19 | 7.68 | 4.55 | 6.59 | 8.34 |
 
 ## 4. Stale reads (100 fresh keys/config, healthy cluster, no delay)
 
-- `(R=1, W=1)`: **0 stale reads in 100 trials**
+- `(R=1, W=1)`: **5 stale reads in 100 trials**
 - `(R=1, W=3)`: **0 stale reads in 100 trials**
 - `(R=3, W=1)`: **0 stale reads in 100 trials**
 - `(R=2, W=2)`: **0 stale reads in 100 trials**
 
-Note: absence of stale reads in healthy, low-latency trials is **not** a proof of strong consistency. With delay injected on replicas, `(1, 1)` can serve stale reads while `R + W > N` configs still overlap.
+Note: absence of stale reads in healthy, low-latency trials is **not** a proof of strong consistency. With early read quorum return, `(1, 1)` can return a lagging replica before replication finishes, while `R + W > N` configs overlap.

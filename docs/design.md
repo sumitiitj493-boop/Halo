@@ -18,10 +18,13 @@ the single point of failure somewhere else.
 
 Each node keeps a dict in RAM for fast reads, plus an append-only
 log on disk. Every write is appended to the log and flushed
-*before* it goes into the dict, so a crash can't lose an
-acknowledged write. On restart, the log is replayed to rebuild
-the dict. Replay uses the same "newer wins" rule as live writes,
-so a duplicated log line can't roll a value backwards.
+*before* it goes into the dict, so a process crash won't lose an
+acknowledged write. With the default `FSYNC=false`, `flush()` alone
+does not guarantee persistence across an OS crash or power failure —
+set `FSYNC=true` when physical disk durability is required. On restart,
+the log is replayed to rebuild the dict. Replay uses the same "newer
+wins" rule as live writes, so a duplicated log line can't roll a value
+backwards.
 
 In Docker, each node's DATA_DIR is a volume — otherwise the data
 would die with the container.
@@ -78,6 +81,13 @@ Each record carries (timestamp, node_id). Highest wins; node_id
 breaks ties deterministically. Simple and predictable, but if two
 clocks disagree, a write that happened later in real time can
 lose. Vector clocks would fix this — future work.
+
+Note on write acknowledgements: under LWW, a replica applies writes
+idempotently and returns an ACK even if the incoming record has an
+older timestamp and loses to the stored value. An ACK therefore
+means the replica received and processed the write without error,
+not that the incoming value necessarily became the latest stored
+value.
 
 ## Deletes: tombstones
 

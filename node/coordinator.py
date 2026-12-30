@@ -124,22 +124,34 @@ class Coordinator:
         r, _w = self.config.validate_quorums(r, w)
         replicas = self.replicas_for(key)
 
-        tasks = [asyncio.create_task(self._read_from_replica(n, key))
-                 for n in replicas]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-
+        tasks = {asyncio.create_task(self._read_from_replica(n, key)): n
+                 for n in replicas}
         responded: list[tuple[str, Record | None]] = []
         records: list[Record] = []
-        for node_id, res in zip(replicas, results):
-            if isinstance(res, Exception):
-                continue
-            rec, ok = res
-            if ok:
-                base = (self.config.peers[node_id]
-                        if node_id != self.config.node_id else "self")
-                responded.append((base, rec))
-                if rec is not None:
-                    records.append(rec)
+        pending = set(tasks.keys())
+
+        # Return as soon as R replicas respond; slow ones finish in the background.
+        while pending and len(responded) < r:
+            done, pending = await asyncio.wait(
+                pending, return_when=asyncio.FIRST_COMPLETED,
+                timeout=self.config.request_timeout)
+            if not done:
+                break
+            for t in done:
+                node_id = tasks[t]
+                try:
+                    rec, ok = t.result()
+                except Exception:
+                    continue
+                if ok:
+                    base = (self.config.peers[node_id]
+                            if node_id != self.config.node_id else "self")
+                    responded.append((base, rec))
+                    if rec is not None:
+                        records.append(rec)
+
+        for t in pending:
+            spawn_background(_await_task(t))
 
         if len(responded) < r:
             return ReadResult(ok=False, record=None,
@@ -148,11 +160,16 @@ class Coordinator:
 
         winner = resolve_latest(records)
         if winner is not None:
-            # Read repair: heal stale responders (skip self, it's local).
-            stale = [(base, rec) for base, rec in responded
-                     if base != "self" and (rec is None or winner.is_newer_than(rec))]
-            if stale:
-                schedule_repairs(self.client, stale, winner)
+            # Repair stale responders, including this node if it is behind.
+            remote_stale = []
+            for base, rec in responded:
+                if rec is None or winner.is_newer_than(rec):
+                    if base == "self":
+                        self.store.apply_record(winner)
+                    else:
+                        remote_stale.append((base, rec))
+            if remote_stale:
+                schedule_repairs(self.client, remote_stale, winner)
 
         return ReadResult(ok=True, record=winner,
                           responses=len(responded), needed=r,

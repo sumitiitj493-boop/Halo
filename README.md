@@ -93,8 +93,8 @@ Some numbers I measured (run `make bench` to reproduce; full tables in [docs/res
 - **Availability — predicted vs measured (5-node local cluster, N=3, 200 keys/config):**
   - 1 node down: `(R=2, W=2)` **100%** W / **100%** R; `(R=1, W=3)` **39.0%** W / **100%** R (predicted ~40% W)
   - 2 nodes down: `(R=1, W=1)` **100%** W / **100%** R; `(R=2, W=2)` **70.0%** W / **70.0%** R (predicted ~70%); `(R=3, W=3)` **7.0%** W / **7.0%** R (predicted ~10%)
-- **Latency (median of 3 runs, 200 ops/run, local cluster):** `(R=2, W=2)` write P50 **5.14 ms** / P99 **8.41 ms**, read P50 **4.91 ms** / P99 **9.11 ms**
-- **Stale reads (100 fresh keys/config, healthy cluster, no delay):** 0 stale reads in 100 trials across `(1,1)`, `(1,3)`, `(3,1)`, and `(2,2)` *(not a proof of strong consistency)*
+- **Latency (median of 3 runs, 200 ops/run, local cluster):** `(R=2, W=2)` write P50 **4.74 ms** / P99 **7.67 ms**, read P50 **4.67 ms** / P99 **8.75 ms**
+- **Stale reads (100 fresh keys/config, healthy cluster, no delay):** `(R=1, W=1)` **5 stale reads in 100 trials**; `(1,3)`, `(3,1)`, and `(2,2)` **0 stale reads in 100 trials** *(not a proof of strong consistency)*
 
 ## Layout
 
@@ -135,11 +135,18 @@ All config is environment variables (set per node in docker-compose.yml):
 | `FSYNC` | `false` | fsync every log append |
 | `INJECT_DELAY_MS` | `0` | Fake a slow replica (chaos hook) |
 
-## What I know is missing
+## Design Trade-offs and Limitations
 
-Static membership, last-write-wins only, strict quorum (no sloppy
-quorum), repair only during reads, no live data migration, the log
-grows forever (no compaction), and no auth/TLS — it's a trusted
-local setup. I listed all of this honestly in
-[docs/LIMITATIONS.md](docs/LIMITATIONS.md) along with how I'd fix
-each one. Design notes are in [docs/design.md](docs/design.md).
+Quorix focuses on distributed storage, replication, quorum-based
+consistency, and fault tolerance.
+
+The current implementation uses static cluster membership,
+last-write-wins conflict resolution, strict quorums, and
+read-triggered repair. Dynamic membership, online rebalancing,
+background anti-entropy, log compaction, and authentication are
+outside the current implementation scope.
+
+For detailed limitations, failure scenarios, and proposed
+improvements, see [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+Architectural decisions are documented in
+[docs/design.md](docs/design.md).
